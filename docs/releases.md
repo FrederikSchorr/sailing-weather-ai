@@ -19,6 +19,10 @@ Für neue Funktionen kann bewusst `npm run release:prepare -- minor` verwendet
 werden (`2.3.2` → `2.4.0`); für grundlegende Änderungen
 `npm run release:prepare -- major` (`2.4.0` → `3.0.0`).
 
+Reine Sicherheits- und Abhängigkeitskorrekturen erhalten ebenfalls eine neue
+Patch-Version. Der Sicherheitsrelease nach `2.4.3` ist `2.4.4`; Build- oder
+Publish-Wiederholungen dieses Releases erhöhen die Version nicht erneut.
+
 ## Versionsnummern als Git-Tags (GitLab oder GitHub)
 
 `npm run release:prepare` erstellt weiterhin **keinen** Tag. Nach erfolgreichen
