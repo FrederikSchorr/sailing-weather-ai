@@ -13,6 +13,7 @@
     "test:location": "tsx tests/device-location.ts && tsx tests/device-location-route.ts && tsx tests/photo-metadata.ts && tsx tests/photo-location-route.ts",
     "check": "tsc",
     "test:weather": "tsx tests/weather-regressions.ts && tsx tests/weather-europe-cache.ts && tsx tests/weather-europe-failure-cache.ts && tsx tests/weather-chat-context.ts",
+    "test:dependencies": "tsx tests/dependency-security.ts",
     "test:sea-outputs": "tsx tests/sea-output-e2e.ts",
     "db:push": "drizzle-kit push"
   },
@@ -71,7 +72,7 @@
     "input-otp": "^1.4.2",
     "lucide-react": "^0.453.0",
     "memorystore": "^1.6.7",
-    "multer": "^2.2.0",
+    "multer": "^2.5.0",
     "next-themes": "^0.4.6",
     "openai": "^6.22.0",
     "p-limit": "^7.3.0",
@@ -118,7 +119,7 @@
     "tailwindcss": "^3.4.17",
     "tsx": "^4.20.5",
     "typescript": "5.6.3",
-    "vite": "^7.3.0"
+    "vite": "^7.3.7"
   },
   "overrides": {
     "drizzle-kit": {
@@ -127,7 +128,12 @@
     "@babel/core": "7.29.7",
     "body-parser": "2.3.0",
     "brace-expansion": "2.1.4",
-    "protobufjs": "7.6.5"
+    "protobufjs": "7.6.5",
+    "proxy-addr": "2.0.8",
+    "ip-address": "10.7.4",
+    "source-map-js": "1.2.2",
+    "postcss-selector-parser": "7.1.7",
+    "braces": "npm:@dieub/braces-depth-guard@3.0.3-pn.3"
   },
   "optionalDependencies": {
     "bufferutil": "^4.0.8"
