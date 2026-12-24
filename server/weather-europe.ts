@@ -92,12 +92,17 @@ export async function fetchMeteonews(): Promise<string> {
   }
 }
 
+// The analysis waits for this source, so keep the worst case short (16.5 s).
+const METEONEWS_ATTEMPTS = 2;
+const METEONEWS_TIMEOUT_MS = 8000;
+const METEONEWS_RETRY_DELAY_MS = 500;
+
 async function fetchMeteonewsFresh(startedAt: number): Promise<string> {
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= METEONEWS_ATTEMPTS; attempt++) {
     try {
       const res = await fetch(METEONEWS_URL, {
         headers: { "User-Agent": "WindyWeatherApp/1.0", Accept: "text/html" },
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(METEONEWS_TIMEOUT_MS),
       });
       if (!res.ok) {
         console.warn(`Meteonews attempt ${attempt}: HTTP ${res.status}`);
@@ -138,9 +143,11 @@ async function fetchMeteonewsFresh(startedAt: number): Promise<string> {
         e instanceof Error ? e.message : e,
       );
     }
-    if (attempt < 3) await new Promise((r) => setTimeout(r, 2000));
+    if (attempt < METEONEWS_ATTEMPTS) {
+      await new Promise((r) => setTimeout(r, METEONEWS_RETRY_DELAY_MS));
+    }
   }
-  console.error("Meteonews: all 3 attempts failed");
+  console.error(`Meteonews: all ${METEONEWS_ATTEMPTS} attempts failed`);
   meteonewsCache = { text: "", fetchedAt: Date.now() };
   logEuropeTiming("meteonews", "report", startedAt, false);
   return "";

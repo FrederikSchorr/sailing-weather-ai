@@ -26,7 +26,7 @@ try {
   assert.equal(first, "");
   assert.equal(shared, "");
   assert.equal(repeated, "");
-  assert.equal(fetchCalls, 3, "a failed Meteonews request must not be repeated in the same cache window");
+  assert.equal(fetchCalls, 2, "a failed Meteonews request must not be repeated in the same cache window");
   assert.ok(
     repeatedDurationMs < 50,
     `negative cache lookup should be immediate, took ${repeatedDurationMs} ms`,
