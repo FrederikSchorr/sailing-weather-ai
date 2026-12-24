@@ -31,6 +31,19 @@ try {
     repeatedDurationMs < 50,
     `negative cache lookup should be immediate, took ${repeatedDurationMs} ms`,
   );
+
+  const realNow = Date.now;
+  const failedAt = realNow();
+  try {
+    Date.now = () => failedAt + 14 * 60 * 1000;
+    await fetchMeteonews();
+    assert.equal(fetchCalls, 2, "the failure stays cached for up to 15 minutes");
+    Date.now = () => failedAt + 15 * 60 * 1000 + 1;
+    await fetchMeteonews();
+    assert.equal(fetchCalls, 4, "after 15 minutes the source must be tried again");
+  } finally {
+    Date.now = realNow;
+  }
   console.log("weather europe failure cache: all checks passed");
 } finally {
   globalThis.fetch = originalFetch;

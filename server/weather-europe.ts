@@ -6,6 +6,8 @@ import type { AnalysisSources } from "./analysis-store.js";
 const imageCache = new Map<string, { imageBase64: string; fetchedAt: number }>();
 const IMAGE_CACHE_TTL = 3 * 3600 * 1000;
 const METEONEWS_CACHE_TTL = 3 * 3600 * 1000;
+// A failure is remembered only briefly, so a recovered source is used again soon.
+const METEONEWS_FAILURE_CACHE_TTL = 15 * 60 * 1000;
 
 interface MeteonewsCacheEntry {
   text: string;
@@ -73,7 +75,8 @@ export async function fetchMeteonews(): Promise<string> {
   const startedAt = Date.now();
   if (
     meteonewsCache
-    && Date.now() - meteonewsCache.fetchedAt <= METEONEWS_CACHE_TTL
+    && Date.now() - meteonewsCache.fetchedAt
+      <= (meteonewsCache.text ? METEONEWS_CACHE_TTL : METEONEWS_FAILURE_CACHE_TTL)
   ) {
     logEuropeTiming("meteonews", "report", startedAt, true);
     return meteonewsCache.text;
