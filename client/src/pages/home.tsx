@@ -10,6 +10,7 @@ import CityMeteogram from "@/components/city-meteogram";
 import SeaWindForecast from "@/components/sea-wind-forecast";
 import { latestCompletedWeatherAnalysis } from "@shared/weather-chat-context";
 import { appRelease, releaseMonth } from "@shared/app-release";
+import { isAnalysisExpired } from "@shared/analysis-expiry";
 import type { DeviceCoordinates } from "@shared/device-location";
 import { useDeviceLocation } from "@/hooks/use-device-location";
 import { DeviceLocationControl, DeviceLocationFeedback } from "@/components/device-location-control";
@@ -77,37 +78,52 @@ interface PersistedAnalysisState {
   sources: AnalysisSources | null;
 }
 
+function isRestorable(value: unknown): value is PersistedAnalysisState {
+  const parsed = value as Partial<PersistedAnalysisState> | null;
+  return Boolean(
+    parsed
+    && Array.isArray(parsed.messages)
+    && parsed.activeLocation
+    && typeof parsed.assistantId === "string"
+    && parsed.weatherOutput?.cloudsRain?.text?.trim()
+    && parsed.analysisJson
+    && !isAnalysisExpired(parsed.analysisJson),
+  );
+}
+
+/** Returns the stored analysis if still current and deletes unusable copies. */
 function loadPersistedAnalysis(): PersistedAnalysisState | null {
   if (typeof window === "undefined") return null;
+  let fromHistory: PersistedAnalysisState | null = null;
+  let fromStorage: PersistedAnalysisState | null = null;
   try {
-    const historyAnalysis = (window.history.state as Record<string, unknown> | null)?.[
-      LAST_ANALYSIS_STORAGE_KEY
-    ];
-    const raw = window.localStorage.getItem(LAST_ANALYSIS_STORAGE_KEY);
-    const parsed = (
-      historyAnalysis && typeof historyAnalysis === "object"
-        ? historyAnalysis
-        : raw
-          ? JSON.parse(raw)
-          : null
-    ) as Partial<PersistedAnalysisState> | null;
-    if (
-      !parsed
-      || !Array.isArray(parsed.messages)
-      || !parsed.activeLocation
-      || typeof parsed.assistantId !== "string"
-      || !parsed.weatherOutput
-      || !parsed.weatherOutput.cloudsRain?.text?.trim()
-      || !parsed.analysisJson
-    ) {
-      window.localStorage.removeItem(LAST_ANALYSIS_STORAGE_KEY);
-      return null;
+    const historyState = window.history.state as Record<string, unknown> | null;
+    const entry = historyState?.[LAST_ANALYSIS_STORAGE_KEY];
+    if (isRestorable(entry)) {
+      fromHistory = entry;
+    } else if (entry) {
+      const { [LAST_ANALYSIS_STORAGE_KEY]: _discarded, ...rest } = historyState!;
+      window.history.replaceState(rest, "");
     }
-    return parsed as PersistedAnalysisState;
   } catch {
-    window.localStorage.removeItem(LAST_ANALYSIS_STORAGE_KEY);
-    return null;
+    // Storage below is an independent path.
   }
+  try {
+    const raw = window.localStorage.getItem(LAST_ANALYSIS_STORAGE_KEY);
+    const entry: unknown = raw ? JSON.parse(raw) : null;
+    if (isRestorable(entry)) {
+      fromStorage = entry;
+    } else if (raw) {
+      window.localStorage.removeItem(LAST_ANALYSIS_STORAGE_KEY);
+    }
+  } catch {
+    try {
+      window.localStorage.removeItem(LAST_ANALYSIS_STORAGE_KEY);
+    } catch {
+      // Persistent storage is blocked; history.state may still work.
+    }
+  }
+  return fromHistory ?? fromStorage;
 }
 
 function persistAnalysis(state: PersistedAnalysisState): void {
@@ -605,6 +621,39 @@ export default function Home() {
     messageAnalysisFileNames,
     messageSources,
   ]);
+
+  // A tab left open (typical on phones) must drop old analyses on return, too.
+  useEffect(() => {
+    const dropExpiredAnalyses = () => {
+      if (document.visibilityState !== "visible" || streamBusyRef.current) return;
+      const lastExpired = messages.findLastIndex(message =>
+        messageAnalysisJson[message.id] && isAnalysisExpired(messageAnalysisJson[message.id]),
+      );
+      if (lastExpired === -1) return;
+      let keepFrom = messages.findIndex((message, index) =>
+        index > lastExpired && Boolean(messageAnalysisJson[message.id]),
+      );
+      if (keepFrom === -1) {
+        keepFrom = messages.length;
+        setActiveLocation(null);
+        setUploadHintAfterMsgId(null);
+        lastAnalysisLocationRef.current = null;
+        lastAnalysisTimeRef.current = null;
+        lastAnalysisOutputRef.current = null;
+      } else if (messages[keepFrom - 1]?.role === "user") {
+        keepFrom -= 1;
+      }
+      loadPersistedAnalysis(); // deletes expired stored copies
+      setMessages([messages[0], ...messages.slice(keepFrom)]);
+    };
+    dropExpiredAnalyses();
+    document.addEventListener("visibilitychange", dropExpiredAnalyses);
+    window.addEventListener("pageshow", dropExpiredAnalyses);
+    return () => {
+      document.removeEventListener("visibilitychange", dropExpiredAnalyses);
+      window.removeEventListener("pageshow", dropExpiredAnalyses);
+    };
+  }, [messages, messageAnalysisJson, isStreaming]);
 
   const sendMessage = useCallback((userMessage: string, deviceCoordinates?: DeviceCoordinates) => {
     if (streamBusyRef.current) return;

@@ -1,3 +1,4 @@
+import { ANALYSIS_MAX_AGE_MS, isAnalysisExpired } from "../shared/analysis-expiry";
 import assert from "node:assert/strict";
 import {
   latestCompletedWeatherAnalysis,
@@ -98,4 +99,12 @@ assert.throws(
   () => validateWeatherChatContext({ ...latest, extra: "x".repeat(MAX_WEATHER_CHAT_CONTEXT_LENGTH) }),
   /zu groß/,
 );
+const requestedAt = Date.parse("2026-12-24T06:00:00.000Z");
+const stored = { meta: { requestDate: "2026-12-24T06:00:00.000Z" } };
+assert.equal(isAnalysisExpired(stored, requestedAt + ANALYSIS_MAX_AGE_MS), false);
+assert.equal(isAnalysisExpired(stored, requestedAt + ANALYSIS_MAX_AGE_MS + 1), true);
+assert.equal(ANALYSIS_MAX_AGE_MS, 6 * 60 * 60 * 1000);
+assert.equal(isAnalysisExpired({}, requestedAt), true);
+assert.equal(isAnalysisExpired(null, requestedAt), true);
+
 console.log("weather chat context: all checks passed");
