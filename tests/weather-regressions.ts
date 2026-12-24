@@ -6,6 +6,7 @@
 
 import assert from "node:assert/strict";
 import { AnalysisErrorNotice } from "../client/src/components/analysis-error-notice";
+import { AnalysisDate } from "../client/src/components/analysis-date";
 import Anthropic from "@anthropic-ai/sdk";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -1071,6 +1072,16 @@ async function testInterpretationPromptContract(): Promise<void> {
     return true;
   });
   assert.equal(renderToStaticMarkup(createElement(AnalysisErrorNotice, { error: false })), "");
+
+  const dated = renderToStaticMarkup(createElement(AnalysisDate, {
+    requestDate: "2026-12-23T23:30:00.000Z",
+    timeZone: "Europe/Vienna",
+  }));
+  assert.match(dated, /Stand: .*Donnerstag, 24\.12\.2026.*00:30 Uhr/,
+    "show the stored request date in the viewer's timezone");
+  for (const requestDate of [undefined, "kein Datum"]) {
+    assert.equal(renderToStaticMarkup(createElement(AnalysisDate, { requestDate })), "");
+  }
 
   const retryRequests: any[] = [];
   const retryResponses = [

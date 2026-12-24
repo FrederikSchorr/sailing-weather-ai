@@ -18,6 +18,7 @@ const KNMI_SOURCE_URL = "https://cdn.knmi.nl/knmi/map/page/weer/waarschuwingen_v
 const MAX_CHAT_HISTORY_CONTENT = 2000;
 
 import { AnalysisErrorNotice } from "@/components/analysis-error-notice";
+import { AnalysisDate } from "@/components/analysis-date";
 
 interface AnalysisSources {
   windy: string[];
@@ -352,6 +353,7 @@ function AnalysisView({ location, weatherEurope, weatherOutput, analysisJson, an
         ) : (
           <span>Kein Segelrevier erkannt. Wetteranalyse für {location.cityName}{location.countryCode && <>{" "}<CountryFlag countryCode={location.countryCode} /></>}</span>
         )}
+        <AnalysisDate requestDate={(analysisJson as { meta?: { requestDate?: unknown } } | null)?.meta?.requestDate} />
       </div>
 
       {(location.sailingArea || location.cityName) && (
