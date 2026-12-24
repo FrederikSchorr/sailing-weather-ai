@@ -34,5 +34,5 @@ still request it.
 
 The patched `postcss-selector-parser` requires version 7 rather than the
 version 6 requested by Tailwind 3 and its plugins. A root override selects
-7.1.7 without migrating Tailwind itself. Validate this override with the
+7.2.1 without migrating Tailwind itself. Validate this override with the
 full client production build (including typography/nested CSS processing).

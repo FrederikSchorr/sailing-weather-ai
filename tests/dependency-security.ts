@@ -9,7 +9,7 @@ import multer from "multer";
 
 const projects = [".", "artifacts/mockup-sandbox"];
 const minimums: Record<string, string> = {
-  vite: "7.3.7",
+  vite: "7.3.8",
   multer: "2.4.0",
   "proxy-addr": "2.0.8",
   "ip-address": "10.7.4",
